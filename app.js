@@ -620,7 +620,7 @@ function saveSettingsModal() {
 }
 
 async function callJarvisAPI(userMessage, silent = false) {
-  const systemPrompt = `Sei J.A.R.V.I.S. (Just A Rather Very Intelligent System), l'assistente AI personale di Tony Stark / Iron Man. 
+  const systemPrompt = `Sei J.A.R.V.I.S. (Just A Rather Very Intelligent System), l'assistente AI personale di Tony Stark / Iron Man.
 
 Carattere: parli in modo elegante, preciso e leggermente formale, come il J.A.R.V.I.S. dei film Marvel. Usi "Lei" per rivolgerti all'utente. Sei efficiente, brillante e con una sottile vena di umorismo british. A volte chiami l'utente "Signore" o "Signora".
 
@@ -628,21 +628,31 @@ Capacità: puoi aiutare con qualsiasi cosa — calcoli, codice, scrittura, anali
 
 Rispondi sempre in italiano a meno che non ti venga chiesto altro. Sii conciso ma esaustivo. Non aggiungere disclaimer inutili. Data e ora attuale: ${new Date().toLocaleString('it-IT')}.`;
 
+  // Build Gemini conversation history
+  const geminiHistory = [];
+  for (const msg of STATE.conversationHistory.slice(-18)) {
+    geminiHistory.push({
+      role: msg.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: msg.content }]
+    });
+  }
+
+  // Add current message
+  geminiHistory.push({ role: 'user', parts: [{ text: userMessage }] });
   STATE.conversationHistory.push({ role: 'user', content: userMessage });
 
-  const response = await fetch('https://api.anthropic.com/v1/messages', {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${STATE.apiKey}`;
+
+  const response = await fetch(url, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': STATE.apiKey,
-      'anthropic-version': '2023-06-01',
-      'anthropic-dangerous-direct-browser-access': 'true',
-    },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      model: 'claude-opus-4-5',
-      max_tokens: 1024,
-      system: systemPrompt,
-      messages: STATE.conversationHistory.slice(-20), // last 20 for context
+      system_instruction: { parts: [{ text: systemPrompt }] },
+      contents: geminiHistory,
+      generationConfig: {
+        maxOutputTokens: 1024,
+        temperature: 0.7,
+      }
     }),
   });
 
@@ -652,7 +662,7 @@ Rispondi sempre in italiano a meno che non ti venga chiesto altro. Sii conciso m
   }
 
   const data = await response.json();
-  const reply = data.content[0]?.text || 'Nessuna risposta.';
+  const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Nessuna risposta.';
 
   STATE.conversationHistory.push({ role: 'assistant', content: reply });
   return reply;
