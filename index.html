@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#000814">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>J.A.R.V.I.S. — Just A Rather Very Intelligent System</title>
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Exo+2:wght@300;400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- BOOT SCREEN -->
+<div id="boot-screen">
+  <div class="boot-logo">
+    <svg viewBox="0 0 200 200" class="arc-reactor">
+      <circle cx="100" cy="100" r="90" fill="none" stroke="#00d4ff" stroke-width="1" opacity="0.3"/>
+      <circle cx="100" cy="100" r="75" fill="none" stroke="#00d4ff" stroke-width="0.5" opacity="0.5"/>
+      <circle cx="100" cy="100" r="55" fill="none" stroke="#00d4ff" stroke-width="2" opacity="0.8"/>
+      <circle cx="100" cy="100" r="35" fill="#001a2e" stroke="#00d4ff" stroke-width="3"/>
+      <circle cx="100" cy="100" r="20" fill="#00d4ff" opacity="0.9"/>
+      <circle cx="100" cy="100" r="10" fill="white"/>
+      <g class="orbit-ring">
+        <circle cx="100" cy="10" r="4" fill="#00d4ff"/>
+        <circle cx="100" cy="190" r="4" fill="#00d4ff"/>
+        <circle cx="10" cy="100" r="4" fill="#00d4ff"/>
+        <circle cx="190" cy="100" r="4" fill="#00d4ff"/>
+      </g>
+    </svg>
+  </div>
+  <div class="boot-text">
+    <div class="boot-title">J.A.R.V.I.S.</div>
+    <div class="boot-subtitle">Just A Rather Very Intelligent System</div>
+    <div class="boot-progress">
+      <div class="progress-bar"><div class="progress-fill" id="boot-progress"></div></div>
+      <div class="boot-log" id="boot-log">Initializing core systems...</div>
+    </div>
+  </div>
+</div>
+
+<!-- PASSWORD SCREEN -->
+<div id="password-screen" class="hidden">
+  <div class="auth-container">
+    <div class="auth-header">
+      <div class="auth-icon">🔐</div>
+      <h2>AUTHENTICATION REQUIRED</h2>
+      <p>Stark Industries — Level 7 Clearance</p>
+    </div>
+    <div class="auth-form">
+      <div class="hex-input-wrap">
+        <input type="password" id="password-input" class="hex-input" placeholder="Enter Access Code" maxlength="20" autocomplete="off">
+        <div class="input-line"></div>
+      </div>
+      <div class="auth-dots" id="auth-dots">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <button class="auth-btn" id="auth-btn" onclick="authenticate()">AUTHENTICATE</button>
+      <div class="auth-error hidden" id="auth-error">⚠ ACCESS DENIED — INCORRECT CODE</div>
+      <div class="auth-hint">Default password: <strong>jarvis2024</strong></div>
+    </div>
+    <div class="setup-link">
+      <a href="#" onclick="showSetup()">⚙ Configure API Keys</a>
+    </div>
+  </div>
+</div>
+
+<!-- SETUP SCREEN -->
+<div id="setup-screen" class="hidden">
+  <div class="setup-container">
+    <h2>⚙ SYSTEM CONFIGURATION</h2>
+    <p style="color:#888;margin-bottom:24px">Configure your API keys to enable all J.A.R.V.I.S. capabilities</p>
+    <div class="setup-field">
+      <label>Anthropic API Key (Required for AI)</label>
+      <input type="password" id="setup-anthropic" placeholder="sk-ant-..." class="hex-input">
+    </div>
+    <div class="setup-field">
+      <label>News API Key (Optional — newsapi.org)</label>
+      <input type="password" id="setup-news" placeholder="your-newsapi-key" class="hex-input">
+    </div>
+    <div class="setup-field">
+      <label>Custom Password (Optional)</label>
+      <input type="password" id="setup-password" placeholder="Leave blank to keep jarvis2024" class="hex-input">
+    </div>
+    <div class="setup-field">
+      <label>Wake Word (Optional)</label>
+      <input type="text" id="setup-wake" placeholder="e.g. Hey Jarvis" class="hex-input">
+    </div>
+    <button class="auth-btn" onclick="saveSetup()">SAVE & CONTINUE</button>
+    <button class="auth-btn secondary" onclick="showPassword()" style="margin-top:8px">← Back to Login</button>
+  </div>
+</div>
+
+<!-- MAIN INTERFACE -->
+<div id="main-ui" class="hidden">
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="tb-left">
+      <div class="jarvis-logo">J.A.R.V.I.S</div>
+      <div class="tb-status">
+        <span class="status-dot" id="status-dot"></span>
+        <span id="status-text">ONLINE</span>
+      </div>
+    </div>
+    <div class="tb-center">
+      <div class="clock-display" id="clock-display">00:00:00</div>
+      <div class="date-display" id="date-display"></div>
+    </div>
+    <div class="tb-right">
+      <div class="tb-icons">
+        <button class="icon-btn" title="Notizie" onclick="fetchNews()">📡</button>
+        <button class="icon-btn" title="Microfono" onclick="toggleVoice()" id="mic-btn">🎤</button>
+        <button class="icon-btn" title="Svuota chat" onclick="clearChat()">🗑</button>
+        <button class="icon-btn" title="Impostazioni" onclick="openSettings()">⚙</button>
+        <button class="icon-btn" title="Logout" onclick="logout()">🔒</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN GRID -->
+  <div class="main-grid">
+
+    <!-- LEFT PANEL -->
+    <aside class="panel left-panel">
+
+      <!-- Arc Reactor Display -->
+      <div class="panel-section arc-section">
+        <div class="panel-label">CORE STATUS</div>
+        <div class="arc-display">
+          <svg viewBox="0 0 140 140" class="arc-mini">
+            <circle cx="70" cy="70" r="60" fill="none" stroke="#003344" stroke-width="1"/>
+            <circle cx="70" cy="70" r="48" fill="none" stroke="#00d4ff" stroke-width="0.5" stroke-dasharray="4 4" class="spin-slow"/>
+            <circle cx="70" cy="70" r="36" fill="none" stroke="#00d4ff" stroke-width="1.5" stroke-dasharray="8 4" class="spin-reverse"/>
+            <circle cx="70" cy="70" r="22" fill="#001a2e" stroke="#00d4ff" stroke-width="2"/>
+            <circle cx="70" cy="70" r="12" fill="#00d4ff" opacity="0.8" class="pulse-glow"/>
+            <circle cx="70" cy="70" r="6" fill="white"/>
+          </svg>
+          <div class="arc-stats">
+            <div class="stat-row"><span class="stat-label">POWER</span><span class="stat-val green">100%</span></div>
+            <div class="stat-row"><span class="stat-label">AI CORE</span><span class="stat-val green" id="ai-core-status">ACTIVE</span></div>
+            <div class="stat-row"><span class="stat-label">NET</span><span class="stat-val" id="net-status">CHECKING</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="panel-section">
+        <div class="panel-label">QUICK ACTIONS</div>
+        <div class="quick-grid">
+          <button class="quick-btn" onclick="quickAction('calc')">🔢 Calc</button>
+          <button class="quick-btn" onclick="quickAction('news')">📰 News</button>
+          <button class="quick-btn" onclick="quickAction('weather')">🌤 Meteo</button>
+          <button class="quick-btn" onclick="quickAction('search')">🔍 Cerca</button>
+          <button class="quick-btn" onclick="quickAction('translate')">🌐 Traduci</button>
+          <button class="quick-btn" onclick="quickAction('code')">💻 Codice</button>
+          <button class="quick-btn" onclick="quickAction('email')">✉ Email</button>
+          <button class="quick-btn" onclick="quickAction('remind')">⏰ Reminder</button>
+        </div>
+      </div>
+
+      <!-- System Monitor -->
+      <div class="panel-section">
+        <div class="panel-label">SYSTEM MONITOR</div>
+        <div class="sys-bars">
+          <div class="sys-bar-row">
+            <span>CPU</span>
+            <div class="sys-bar"><div class="sys-fill" id="cpu-fill" style="width:45%"></div></div>
+            <span id="cpu-val">45%</span>
+          </div>
+          <div class="sys-bar-row">
+            <span>RAM</span>
+            <div class="sys-bar"><div class="sys-fill" id="ram-fill" style="width:62%"></div></div>
+            <span id="ram-val">62%</span>
+          </div>
+          <div class="sys-bar-row">
+            <span>NET</span>
+            <div class="sys-bar"><div class="sys-fill green" id="net-fill" style="width:88%"></div></div>
+            <span id="net-val">88%</span>
+          </div>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- CENTER — MAIN CHAT -->
+    <main class="center-panel">
+      <div class="chat-area" id="chat-area">
+        <div class="jarvis-welcome">
+          <div class="welcome-icon">◈</div>
+          <p>Buongiorno. Sono J.A.R.V.I.S., il tuo sistema di assistenza personale avanzato.<br>Come posso assisterti oggi?</p>
+        </div>
+      </div>
+
+      <!-- Voice Waveform -->
+      <div class="voice-wave hidden" id="voice-wave">
+        <div class="wave-label" id="wave-label">🎤 In ascolto...</div>
+        <div class="bars">
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+        </div>
+      </div>
+
+      <!-- Input Area -->
+      <div class="input-area">
+        <div class="input-wrap">
+          <div class="corner tl"></div><div class="corner tr"></div>
+          <div class="corner bl"></div><div class="corner br"></div>
+          <textarea id="user-input" class="user-input" placeholder="Scrivi un comando a J.A.R.V.I.S..." rows="1" onkeydown="handleKey(event)"></textarea>
+          <button class="send-btn" onclick="sendMessage()" id="send-btn">
+            <span>INVIA</span>
+            <svg viewBox="0 0 24 24" width="16"><path d="M2 12L22 2 12 22 10 14 2 12Z" fill="currentColor"/></svg>
+          </button>
+        </div>
+        <div class="input-hints">
+          <span onclick="insertHint('Calcola 25% di 340')">Calcola 25% di 340</span>
+          <span onclick="insertHint('Ultime notizie dal mondo')">Ultime notizie</span>
+          <span onclick="insertHint('Traduci in inglese: Ciao mondo')">Traduci</span>
+          <span onclick="insertHint('Scrivi un\'email a...')">Scrivi email</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT PANEL -->
+    <aside class="panel right-panel">
+
+      <!-- Live Info -->
+      <div class="panel-section">
+        <div class="panel-label">LIVE INTELLIGENCE</div>
+        <div class="live-tiles" id="live-tiles">
+          <div class="live-tile">
+            <div class="tile-icon">🌡</div>
+            <div class="tile-info">
+              <div class="tile-val" id="weather-val">--°C</div>
+              <div class="tile-label">Temperatura locale</div>
+            </div>
+          </div>
+          <div class="live-tile">
+            <div class="tile-icon">💹</div>
+            <div class="tile-info">
+              <div class="tile-val" id="btc-val">$--</div>
+              <div class="tile-label">Bitcoin (BTC)</div>
+            </div>
+          </div>
+          <div class="live-tile">
+            <div class="tile-icon">⏱</div>
+            <div class="tile-info">
+              <div class="tile-val" id="session-time">00:00</div>
+              <div class="tile-label">Sessione attiva</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- News Feed -->
+      <div class="panel-section" style="flex:1;overflow:hidden;display:flex;flex-direction:column">
+        <div class="panel-label">NEWS FEED <button class="refresh-btn" onclick="fetchNews()">↻</button></div>
+        <div class="news-feed" id="news-feed">
+          <div class="news-placeholder">
+            <div>📡</div>
+            <div>Premi ↻ per caricare le notizie</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Conversation History -->
+      <div class="panel-section">
+        <div class="panel-label">CRONOLOGIA RAPIDA</div>
+        <div class="history-list" id="history-list">
+          <div style="color:#444;font-size:11px">Nessuna conversazione recente</div>
+        </div>
+      </div>
+
+    </aside>
+  </div>
+
+  <!-- BOTTOM STATUS BAR -->
+  <footer class="status-bar">
+    <span>◈ J.A.R.V.I.S v3.0 — Stark Industries</span>
+    <span id="listening-status">WAKE WORD: <strong id="wake-word-display">Hey Jarvis</strong></span>
+    <span id="typing-indicator"></span>
+    <span>TTS: <span id="tts-status" class="green">ACTIVE</span></span>
+  </footer>
+
+</div>
+
+<!-- SETTINGS MODAL (mobile-friendly) -->
+<div id="settings-modal" class="hidden" style="
+  position:fixed;inset:0;z-index:300;
+  background:rgba(0,8,20,0.97);
+  display:flex;align-items:center;justify-content:center;
+  padding:20px;
+">
+  <div style="
+    width:100%;max-width:480px;
+    background:#001428;
+    border:1px solid rgba(0,212,255,0.5);
+    padding:32px 24px;
+    max-height:90vh;overflow-y:auto;
+    position:relative;
+  ">
+    <button onclick="closeSettings()" style="
+      position:absolute;top:12px;right:12px;
+      background:transparent;border:1px solid #333;
+      color:#888;font-size:18px;cursor:pointer;
+      width:32px;height:32px;border-radius:2px;
+    ">✕</button>
+
+    <h2 style="font-family:'Orbitron',monospace;color:#00d4ff;font-size:16px;letter-spacing:4px;margin-bottom:8px;">⚙ IMPOSTAZIONI</h2>
+    <p style="color:#4a7a99;font-size:11px;margin-bottom:24px;">Configura le chiavi API e le preferenze</p>
+
+    <div style="margin-bottom:18px;">
+      <label style="display:block;font-size:11px;color:#4a7a99;letter-spacing:2px;margin-bottom:8px;">🔑 ANTHROPIC API KEY (necessaria per l'AI)</label>
+      <input type="password" id="modal-anthropic" placeholder="sk-ant-..." class="hex-input" style="text-align:left;font-size:13px;letter-spacing:1px;">
+      <div style="font-size:10px;color:#336655;margin-top:4px;">Ottienila su console.anthropic.com</div>
+    </div>
+
+    <div style="margin-bottom:18px;">
+      <label style="display:block;font-size:11px;color:#4a7a99;letter-spacing:2px;margin-bottom:8px;">📰 NEWS API KEY (opzionale)</label>
+      <input type="password" id="modal-news" placeholder="newsapi.org key" class="hex-input" style="text-align:left;font-size:13px;letter-spacing:1px;">
+    </div>
+
+    <div style="margin-bottom:18px;">
+      <label style="display:block;font-size:11px;color:#4a7a99;letter-spacing:2px;margin-bottom:8px;">🔐 NUOVA PASSWORD (opzionale)</label>
+      <input type="password" id="modal-password" placeholder="Lascia vuoto per mantenere l'attuale" class="hex-input" style="text-align:left;font-size:13px;letter-spacing:1px;">
+    </div>
+
+    <div style="margin-bottom:24px;">
+      <label style="display:block;font-size:11px;color:#4a7a99;letter-spacing:2px;margin-bottom:8px;">🎤 WAKE WORD (opzionale)</label>
+      <input type="text" id="modal-wake" placeholder="es. Hey Jarvis" class="hex-input" style="text-align:left;font-size:13px;letter-spacing:1px;">
+    </div>
+
+    <button class="auth-btn" onclick="saveSettingsModal()">💾 SALVA IMPOSTAZIONI</button>
+    <div id="modal-saved" style="color:#00ff88;font-size:12px;text-align:center;margin-top:12px;display:none;">✅ Salvato con successo!</div>
+  </div>
+</div>
+
+<!-- SPEAKING INDICATOR -->
+<div class="speaking-overlay hidden" id="speaking-overlay">
+  <div class="speak-ring"></div>
+  <div class="speak-ring r2"></div>
+  <div class="speak-ring r3"></div>
+  <div class="speak-text">J.A.R.V.I.S. Speaking</div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
