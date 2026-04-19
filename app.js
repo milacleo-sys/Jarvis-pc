@@ -636,6 +636,7 @@ Rispondi sempre in italiano a meno che non ti venga chiesto altro. Sii conciso m
       'Content-Type': 'application/json',
       'x-api-key': STATE.apiKey,
       'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true',
     },
     body: JSON.stringify({
       model: 'claude-opus-4-5',
