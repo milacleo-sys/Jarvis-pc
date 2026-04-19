@@ -236,13 +236,23 @@ async function fetchLiveData() {
     document.getElementById('btc-val').textContent = 'N/A';
   }
 
-  // Weather via wttr.in (free, no key needed)
+  // Weather via Open-Meteo (free, no key, no CORS issues)
   try {
-    const res = await fetch('https://wttr.in/?format=%t&lang=it');
-    const text = await res.text();
-    document.getElementById('weather-val').textContent = text.trim();
+    const pos = await new Promise((resolve, reject) =>
+      navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 5000 })
+    ).catch(() => null);
+    const lat = pos ? pos.coords.latitude : 41.9;
+    const lon = pos ? pos.coords.longitude : 12.5;
+    const wRes = await fetch(
+      'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&current=temperature_2m&timezone=auto'
+    );
+    const wData = await wRes.json();
+    const temp = wData && wData.current ? wData.current.temperature_2m : null;
+    if (temp !== null && temp !== undefined) {
+      document.getElementById('weather-val').textContent = Math.round(temp) + '\u00b0C';
+    }
   } catch (e) {
-    document.getElementById('weather-val').textContent = '--°C';
+    document.getElementById('weather-val').textContent = '--\u00b0C';
   }
 }
 
@@ -265,10 +275,13 @@ async function fetchNews() {
       }
     }
 
-    // Fallback: ask JARVIS to summarize latest news
+    // Fallback: ask Gemini to generate news
+    if (!STATE.apiKey) {
+      feed.innerHTML = '<div class="news-placeholder"><div>⚠</div><div>Inserisci la API key nelle impostazioni ⚙</div></div>';
+      return;
+    }
     const response = await callJarvisAPI(
-      "Fornisci le 8 notizie più importanti di oggi in Italia e nel mondo. Per ognuna scrivi: [FONTE] Titolo breve. Separale con una riga vuota.",
-      true
+      "Elenca 8 notizie importanti recenti dal mondo e dall'Italia. Formato esatto per ognuna: [FONTE] Titolo della notizia. Vai a capo tra una e l'altra. Solo l'elenco, nessun testo aggiuntivo."
     );
     renderNewsFromText(response);
 
